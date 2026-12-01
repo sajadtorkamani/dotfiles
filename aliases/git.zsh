@@ -35,6 +35,28 @@ alias force-delete-other-branches="git branch | grep -v '^\*' | xargs git branch
 alias remove-all-worktrees="git worktree list --porcelain | grep '^worktree ' | tail -n +2 | cut -d' ' -f2- | xargs -I{} git worktree remove {}; git worktree prune"
 alias force-remove-all-worktrees="git worktree list --porcelain | grep '^worktree ' | tail -n +2 | cut -d' ' -f2- | xargs -I{} git worktree remove --force {}; git worktree prune"
 
+# Force delete a branch, first force removing any worktree that has it checked out
+function delete-branch() {
+  if [[ -z "$1" ]]; then
+    echo "Usage: delete-branch <branch>"
+    return 1
+  fi
+
+  local branchName="$1"
+  local worktreePath
+  worktreePath=$(git worktree list --porcelain | awk -v ref="branch refs/heads/$branchName" '
+    /^worktree / { path = substr($0, 10) }
+    $0 == ref { print path }
+  ')
+
+  if [[ -n "$worktreePath" ]]; then
+    git worktree remove --force "$worktreePath" || return 1
+    echo "Removed worktree $worktreePath"
+  fi
+
+  git branch -D "$branchName"
+}
+
 function gbackup() {
   backupBranch="backup/$(gbranch)--$(isodate)"
   git checkout -b $backupBranch
