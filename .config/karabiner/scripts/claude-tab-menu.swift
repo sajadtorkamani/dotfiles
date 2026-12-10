@@ -1,19 +1,21 @@
-// Close every tab in the focused Claude tab strip except the active one, by opening the
-// active tab's right-click menu and pressing "Close other tabs" (Claude has no shortcut for it).
+// Press an item in the active Claude tab's right-click menu, e.g. "Close tab" or "Close other tabs"
+// (Claude has no shortcuts for them).
 // The active tab is the selected tab (aria-selected) in the strip that holds keyboard focus,
 // or the only strip with more than one tab when focus is elsewhere.
+// Usage: claude-tab-menu "<menu item>" [--dry-run]
 // Pass --dry-run to open the menu and print what would be pressed, then dismiss it.
-// Pass --dump to print the window's tabs and menus instead.
-// Failures are appended to ~/Library/Logs/claude-close-other-tabs.log.
+// Pass --dump to print the window's tabs instead.
+// Failures are appended to ~/Library/Logs/claude-tab-menu.log.
 import AppKit
 import ApplicationServices
 
 let isDryRun = CommandLine.arguments.contains("--dry-run")
 let isDump = CommandLine.arguments.contains("--dump")
-let logPath = NSString(string: "~/Library/Logs/claude-close-other-tabs.log").expandingTildeInPath
+let menuItemLabel = CommandLine.arguments.dropFirst().first { !$0.hasPrefix("--") }?.lowercased()
+let logPath = NSString(string: "~/Library/Logs/claude-tab-menu.log").expandingTildeInPath
 
 func fail(_ message: String) -> Never {
-    let line = "\(Date()) claude-close-other-tabs: \(message)\n"
+    let line = "\(Date()) claude-tab-menu: \(message)\n"
     FileHandle.standardError.write(Data(line.utf8))
     if let logFile = FileHandle(forWritingAtPath: logPath) ?? {
         FileManager.default.createFile(atPath: logPath, contents: nil)
@@ -103,6 +105,8 @@ if isDump {
     exit(0)
 }
 
+guard let menuItemLabel else { fail("usage: claude-tab-menu \"<menu item>\" [--dry-run]") }
+
 let focusedElement = attribute(application, kAXFocusedUIElementAttribute) as! AXUIElement?
 let focusedStrip = focusedElement.flatMap { focused in tabStrips.first { contains($0.strip, focused) } }
 let multiTabStrips = tabStrips.filter { $0.tabs.count > 1 }
@@ -113,25 +117,25 @@ guard let activeTab = targetStrip.tabs.first(where: isSelectedTab) else { fail("
 
 AXUIElementPerformAction(activeTab, kAXShowMenuAction as CFString)
 
-func findCloseOtherTabsItem() -> AXUIElement? {
-    findAll(in: window, where: { role(of: $0) == "AXMenuItem" && label(of: $0).lowercased() == "close other tabs" }).first
+func findMenuItem() -> AXUIElement? {
+    findAll(in: window, where: { role(of: $0) == "AXMenuItem" && label(of: $0).lowercased() == menuItemLabel }).first
 }
 
-var closeOtherTabsItem: AXUIElement?
-for _ in 0..<20 where closeOtherTabsItem == nil {
+var menuItem: AXUIElement?
+for _ in 0..<20 where menuItem == nil {
     Thread.sleep(forTimeInterval: 0.05)
-    closeOtherTabsItem = findCloseOtherTabsItem()
+    menuItem = findMenuItem()
 }
-guard let closeOtherTabsItem else { fail("tab menu did not open for \"\(label(of: activeTab))\"") }
+guard let menuItem else { fail("no \"\(menuItemLabel)\" item in the tab menu for \"\(label(of: activeTab))\"") }
 
-let isEnabled = attribute(closeOtherTabsItem, kAXEnabledAttribute) as? Bool ?? true
+let isEnabled = attribute(menuItem, kAXEnabledAttribute) as? Bool ?? true
 
 if isDryRun || !isEnabled {
-    print(isEnabled ? "Would press Close other tabs on \"\(label(of: activeTab))\"" : "Close other tabs is unavailable (nothing to close)")
+    print(isEnabled ? "Would press \"\(menuItemLabel)\" on \"\(label(of: activeTab))\"" : "\"\(menuItemLabel)\" is unavailable")
     // Dismiss the web menu with Escape.
     let escapeKeyCode: CGKeyCode = 53
     CGEvent(keyboardEventSource: nil, virtualKey: escapeKeyCode, keyDown: true)?.postToPid(claude.processIdentifier)
     CGEvent(keyboardEventSource: nil, virtualKey: escapeKeyCode, keyDown: false)?.postToPid(claude.processIdentifier)
 } else {
-    AXUIElementPerformAction(closeOtherTabsItem, kAXPressAction as CFString)
+    AXUIElementPerformAction(menuItem, kAXPressAction as CFString)
 }

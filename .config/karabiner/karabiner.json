@@ -142,7 +142,36 @@
                                 },
                                 "to": [
                                     {
-                                        "shell_command": "~/.config/karabiner/scripts/claude-close-other-tabs.sh"
+                                        "shell_command": "~/.config/karabiner/scripts/claude-tab-menu.sh 'close other tabs'"
+                                    }
+                                ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_if",
+                                        "bundle_identifiers": [
+                                            "^com\\.anthropic\\.claudefordesktop$"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "description": "Claude: ctrl+w closes the current tab (via the tab's right-click menu)",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "w",
+                                    "modifiers": {
+                                        "mandatory": [
+                                            "control"
+                                        ]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "~/.config/karabiner/scripts/claude-tab-menu.sh 'close tab'"
                                     }
                                 ],
                                 "conditions": [
