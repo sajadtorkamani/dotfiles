@@ -4,6 +4,9 @@ alias cc="claude"
 # Composer
 alias co="composer"
 
+# Preflight: opens the installed app, rebuilding it first when it is behind master
+alias preflight="$HOME/code/projects/preflight/bin/preflight"
+
 # Laravel
 alias pa="php artisan"
 alias pat="php artisan test"
