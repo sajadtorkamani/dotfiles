@@ -14,6 +14,7 @@ support).
 | `.ideavimrc`         | IdeaVim config for JetBrains IDEs                                                               |
 | `.tmux.conf`         | tmux config                                                                                     |
 | `.config/herdr/`     | herdr config and helper scripts                                                                 |
+| `.config/rex/`       | Rex config (`init.lua` key bindings)                                                            |
 | `.config/karabiner/` | Karabiner-Elements key remapping config (whole directory is symlinked, as Karabiner recommends) |
 | `.inputrc`           | Readline config                                                                                 |
 | `.gitignore_global`  | Global gitignore                                                                                |

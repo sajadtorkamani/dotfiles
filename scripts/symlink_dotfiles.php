@@ -14,6 +14,7 @@ function symlinkDotfiles()
         'deno.json',
         '.config/herdr/config.toml',
         '.config/herdr/scripts',
+        '.config/rex/init.lua',
         '.config/karabiner'
     ];
 
